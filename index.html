@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Echo Drift - Data Stream Visualization</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: #0a0e17;
+            color: #e0f7ff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        header {
+            text-align: center;
+            padding: 2rem 0;
+            width: 100%;
+            border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(90deg, #00f7ff, #0080ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(0, 247, 255, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #88d3ff;
+            margin-bottom: 1.5rem;
+            font-weight: 300;
+        }
+
+        .scene-container {
+            width: 100%;
+            height: 600px;
+            position: relative;
+            background: linear-gradient(180deg, #0a0e17 0%, #0f1a2a 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 100, 255, 0.3);
+            box-shadow: 0 0 50px rgba(0, 100, 255, 0.15);
+        }
+
+        /* Memory Stream Background */
+        .data-stream {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(0, 150, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(100, 0, 255, 0.05) 0%, transparent 50%);
+            overflow: hidden;
+        }
+
+        /* Floating Memory Crystals */
+        .memory-crystal {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(45deg, #00f7ff, #0080ff);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            animation: float 8s infinite ease-in-out;
+            opacity: 0.7;
+            box-shadow: 0 0 15px #00f7ff;
+        }
+
+        .memory-crystal:nth-child(2) {
+            top: 30%;
+            left: 15%;
+            width: 25px;
+            height: 25px;
+            animation-delay: -1s;
+            background: linear-gradient(45deg, #ff00cc, #7700ff);
+            box-shadow: 0 0 15px #ff00cc;
+        }
+
+        .memory-crystal:nth-child(3) {
+            top: 60%;
+            left: 80%;
+            width: 18px;
+            height: 18px;
+            animation-delay: -3s;
+            background: linear-gradient(45deg, #00ffaa, #00ccff);
+            box-shadow: 0 0 15px #00ffaa;
+        }
+
+        .memory-crystal:nth-child(4) {
+            top: 20%;
+            left: 70%;
+            width: 22px;
+            height: 22px;
+            animation-delay: -5s;
+        }
+
+        /* Data Hound */
+        .data-hound {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            top: 50%;
+            left: -50px;
+            background: linear-gradient(45deg, #ff0055, #ff5500);
+            clip-path: polygon(0% 0%, 100% 50%, 0% 100%, 40% 50%);
+            animation: hunt 20s infinite linear;
+            box-shadow: 0 0 25px #ff0055;
+            z-index: 10;
+        }
+
+        /* Archivist Character */
+        .archivist {
+            position: absolute;
+            width: 60px;
+            height: 80px;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            animation: archivist-float 4s infinite ease-in-out;
+        }
+
+        .archivist-body {
+            position: absolute;
+            width: 40px;
+            height: 60px;
+            background: linear-gradient(to bottom, #00aaff, #0066cc);
+            border-radius: 20px 20px 10px 10px;
+            bottom: 0;
+            left: 10px;
+        }
+
+        .archivist-head {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #e0f7ff;
+            border-radius: 50%;
+            top: -15px;
+            left: 15px;
+        }
+
+        .archivist-glow {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #00f7ff;
+            border-radius: 50%;
+            top: -10px;
+            left: 20px;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 20px #00f7ff;
+        }
+
+        /* Data Connection */
+        .data-tether {
+            position: absolute;
+            width: 4px;
+            height: 150px;
+            background: linear-gradient(to top, #00f7ff, transparent);
+            bottom: 180px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: tether-pulse 3s infinite;
+        }
+
+        /* Memory Extraction Effect */
+        .memory-extract {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 3px solid transparent;
+            border-top: 3px solid #00f7ff;
+            animation: spin 4s linear infinite;
+            opacity: 0.7;
+        }
+
+        .memory-extract:nth-child(2) {
+            width: 120px;
+            height: 120px;
+            border-top: 3px solid #ff00cc;
+            animation: spin-reverse 5s linear infinite;
+            animation-delay: -1s;
+        }
+
+        /* Data Particles */
+        .data-particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #00f7ff;
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            display: flex;
+            gap: 2rem;
+            background: rgba(5, 20, 40, 0.7);
+            padding: 1.5rem 2rem;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 100, 255, 0.3);
+            width: 100%;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .control-btn {
+            background: linear-gradient(45deg, #0066cc, #00aaff);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.8rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 5px 15px rgba(0, 102, 204, 0.3);
+        }
+
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 102, 204, 0.5);
+            background: linear-gradient(45deg, #0080ff, #00ccff);
+        }
+
+        .control-btn:active {
+            transform: translateY(0);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .stat-card {
+            background: rgba(10, 30, 50, 0.6);
+            padding: 1.5rem;
+            border-radius: 10px;
+            border-left: 4px solid #00aaff;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(15, 40, 70, 0.7);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00f7ff, #0080ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .stat-label {
+            color: #88d3ff;
+            font-size: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Animation Keyframes */
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(10deg); }
+        }
+
+        @keyframes hunt {
+            0% { left: -50px; transform: translateY(-50%) rotate(0deg); }
+            25% { left: 25%; transform: translateY(100%) rotate(90deg); }
+            50% { left: 50%; transform: translateY(-50%) rotate(180deg); }
+            75% { left: 75%; transform: translateY(100%) rotate(270deg); }
+            100% { left: calc(100% + 50px); transform: translateY(-50%) rotate(360deg); }
+        }
+
+        @keyframes archivist-float {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-20px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        @keyframes tether-pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        @keyframes spin-reverse {
+            0% { transform: translate(-50%, -50%) rotate(360deg); }
+            100% { transform: translate(-50%, -50%) rotate(0deg); }
+        }
+
+        @keyframes particle-flow {
+            0% { 
+                top: 100%; 
+                left: 50%; 
+                opacity: 0; 
+            }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { 
+                top: 0; 
+                left: var(--end-left); 
+                opacity: 0; 
+            }
+        }
+
+        /* Story Text */
+        .story-text {
+            background: rgba(5, 20, 40, 0.7);
+            padding: 2rem;
+            border-radius: 10px;
+            margin-top: 2rem;
+            border-left: 4px solid #00f7ff;
+            max-width: 800px;
+            line-height: 1.6;
+        }
+
+        .story-text p {
+            margin-bottom: 1rem;
+        }
+
+        .highlight {
+            color: #00f7ff;
+            font-weight: 600;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: #88d3ff;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+            border-top: 1px solid rgba(0, 100, 255, 0.2);
+            width: 100%;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5rem; }
+            .scene-container { height: 400px; }
+            .stats { grid-template-columns: 1fr; }
+            .control-panel { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-satellite-dish"></i> ECHO DRIFT</h1>
+            <p class="subtitle">Memory Archive Visualization Interface</p>
+            <p>Real-time data stream simulation | Memory crystal tracking | Neural interface active</p>
+        </header>
+
+        <div class="scene-container">
+            <div class="data-stream">
+                <div class="memory-crystal"></div>
+                <div class="memory-crystal"></div>
+                <div class="memory-crystal"></div>
+                <div class="memory-crystal"></div>
+                
+                <div class="data-hound"></div>
+                
+                <div class="archivist">
+                    <div class="archivist-body"></div>
+                    <div class="archivist-head"></div>
+                    <div class="archivist-glow"></div>
+                </div>
+                
+                <div class="data-tether"></div>
+                
+                <div class="memory-extract"></div>
+                <div class="memory-extract"></div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <button class="control-btn" id="start-btn">
+                <i class="fas fa-play"></i> Initiate Data Stream
+            </button>
+            <button class="control-btn" id="extract-btn">
+                <i class="fas fa-download"></i> Extract Memory
+            </button>
+            <button class="control-btn" id="reset-btn">
+                <i class="fas fa-redo"></i> Reset Simulation
+            </button>
+            <button class="control-btn" id="scan-btn">
+                <i class="fas fa-search"></i> Deep Scan
+            </button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="memory-count">347</div>
+                <div class="stat-label">Memory Fragments Detected</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="integrity">94%</div>
+                <div class="stat-label">Data Stream Integrity</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="hound-proximity">0.7</div>
+                <div class="stat-label">Security Hound Proximity</div>
+            </div>
+        </div>
+
+        <div class="story-text">
+            <p><span class="highlight">[SYSTEM STATUS]:</span> Neural interface established. You are now viewing the Echo Drift—a visualization of digitized memory data.</p>
+            <p><span class="highlight">[MEMORY CRYSTALS]:</span> Each hexagonal shape represents a memory fragment. Blue crystals contain recent memories, purple holds emotional data, green represents procedural memory.</p>
+            <p><span class="highlight">[SECURITY ALERT]:</span> The red data-hound patrols the stream, hunting for unauthorized access. It follows a predictive algorithm pattern.</p>
+            <p><span class="highlight">[ARCHIVIST PROTOCOL]:</span> The central figure represents the memory archivist, extracting crucial data while maintaining neural synchronization.</p>
+        </div>
+
+        <footer>
+            <p>ECHO DRIFT SIMULATION v2.1 | Data Stream Visualization | © 2023 Neural Archives Division</p>
+            <p>Warning: Unauthorized access to memory streams is prohibited under Digital Consciousness Act §7.3</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const startBtn = document.getElementById('start-btn');
+            const extractBtn = document.getElementById('extract-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const scanBtn = document.getElementById('scan-btn');
+            const sceneContainer = document.querySelector('.scene-container');
+            const memoryCount = document.getElementById('memory-count');
+            const integrity = document.getElementById('integrity');
+            const houndProximity = document.getElementById('hound-proximity');
+            
+            let particlesActive = false;
+            let extractionActive = false;
+            
+            // Initialize particles
+            function createParticles() {
+                if (particlesActive) return;
+                particlesActive = true;
+                
+                const dataStream = document.querySelector('.data-stream');
+                for (let i = 0; i < 50; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('data-particle');
+                    
+                    // Random properties
+                    const size = Math.random() * 6 + 2;
+                    const duration = Math.random() * 3 + 2;
+                    const delay = Math.random() * 5;
+                    const endLeft = Math.random() * 100;
+                    
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    particle.style.setProperty('--end-left', `${endLeft}%`);
+                    particle.style.animation = `particle-flow ${duration}s linear ${delay}s infinite`;
+                    
+                    // Random color
+                    const colors = ['#00f7ff', '#0080ff', '#ff00cc', '#00ffaa'];
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    particle.style.background = color;
+                    particle.style.boxShadow = `0 0 10px ${color}`;
+                    
+                    dataStream.appendChild(particle);
+                }
+                
+                // Update stats
+                memoryCount.textContent = "412";
+                integrity.textContent = "87%";
+                houndProximity.textContent = "0.3";
+            }
+            
+            // Memory extraction effect
+            function startExtraction() {
+                if (extractionActive) return;
+                extractionActive = true;
+                
+                const dataStream = document.querySelector('.data-stream');
+                
+                // Create extraction particles
+                for (let i = 0; i < 30; i++) {
+                    const extractParticle = document.createElement('div');
+                    extractParticle.classList.add('data-particle');
+                    extractParticle.style.width = '8px';
+                    extractParticle.style.height = '8px';
+                    extractParticle.style.background = '#ff00cc';
+                    extractParticle.style.boxShadow = '0 0 15px #ff00cc';
+                    
+                    // Position around the extraction point
+                    const angle = Math.random() * Math.PI * 2;
+                    const radius = Math.random() * 100 + 50;
+                    const startX = 50 + Math.cos(angle) * radius;
+                    const startY = 40 + Math.sin(angle) * radius;
+                    
+                    extractParticle.style.left = `${startX}%`;
+                    extractParticle.style.top = `${startY}%`;
+                    
+                    // Animation to center
+                    extractParticle.style.animation = `none`;
+                    extractParticle.style.transition = `all 1.5s cubic-bezier(0.34, 1.56, 0.64, 1)`;
+                    
+                    dataStream.appendChild(extractParticle);
+                    
+                    // Animate to center
+                    setTimeout(() => {
+                        extractParticle.style.left = '50%';
+                        extractParticle.style.top = '40%';
+                        extractParticle.style.transform = 'translate(-50%, -50%) scale(0)';
+                        extractParticle.style.opacity = '0';
+                    }, 100);
+                    
+                    // Remove after animation
+                    setTimeout(() => {
+                        if (extractParticle.parentNode) {
+                            extractParticle.parentNode.removeChild(extractParticle);
+                        }
+                    }, 1600);
+                }
+                
+                // Flash effect
+                sceneContainer.style.boxShadow = '0 0 80px rgba(255, 0, 204, 0.7)';
+                setTimeout(() => {
+                    sceneContainer.style.boxShadow = '0 0 50px rgba(0, 100, 255, 0.15)';
+                }, 500);
+                
+                // Update stats
+                setTimeout(() => {
+                    memoryCount.textContent = "386";
+                    integrity.textContent = "82%";
+                    houndProximity.textContent = "0.9";
+                    
+                    // Reset after 3 seconds
+                    setTimeout(() => {
+                        extractionActive = false;
+                    }, 3000);
+                }, 1000);
+            }
+            
+            // Deep scan effect
+            function performDeepScan() {
+                // Create scan wave
+                const scanWave = document.createElement('div');
+                scanWave.style.position = 'absolute';
+                scanWave.style.width = '10px';
+                scanWave.style.height = '100%';
+                scanWave.style.background = 'linear-gradient(to right, transparent, #00ffaa, transparent)';
+                scanWave.style.left = '0';
+                scanWave.style.top = '0';
+                scanWave.style.boxShadow = '0 0 30px #00ffaa';
+                scanWave.style.opacity = '0.7';
+                
+                sceneContainer.appendChild(scanWave);
+                
+                // Animate scan
+                scanWave.style.transition = 'left 4s linear';
+                setTimeout(() => {
+                    scanWave.style.left = '100%';
+                }, 100);
+                
+                // Remove after animation
+                setTimeout(() => {
+                    sceneContainer.removeChild(scanWave);
+                }, 4100);
+                
+                // Update stats
+                memoryCount.textContent = "512";
+                integrity.textContent = "76%";
+                houndProximity.textContent = "1.2";
+            }
+            
+            // Reset simulation
+            function resetSimulation() {
+                // Remove all particles
+                const particles = document.querySelectorAll('.data-particle');
+                particles.forEach(particle => {
+                    if (particle.parentNode) {
+                        particle.parentNode.removeChild(particle);
+                    }
+                });
+                
+                particlesActive = false;
+                extractionActive = false;
+                
+                // Reset stats
+                memoryCount.textContent = "347";
+                integrity.textContent = "94%";
+                houndProximity.textContent = "0.7";
+                
+                // Reset container shadow
+                sceneContainer.style.boxShadow = '0 0 50px rgba(0, 100, 255, 0.15)';
+            }
+            
+            // Event listeners
+            startBtn.addEventListener('click', createParticles);
+            extractBtn.addEventListener('click', startExtraction);
+            resetBtn.addEventListener('click', resetSimulation);
+            scanBtn.addEventListener('click', performDeepScan);
+            
+            // Auto-start particles after 2 seconds
+            setTimeout(createParticles, 2000);
+            
+            // Random stat updates to simulate live data
+            setInterval(() => {
+                if (!extractionActive) {
+                    const currentMemories = parseInt(memoryCount.textContent);
+                    const change = Math.floor(Math.random() * 10) - 4;
+                    const newMemories = Math.max(300, currentMemories + change);
+                    memoryCount.textContent = newMemories;
+                    
+                    // Random integrity change
+                    const currentIntegrity = parseInt(integrity.textContent);
+                    const integrityChange = Math.floor(Math.random() * 3) - 1;
+                    const newIntegrity = Math.max(70, Math.min(99, currentIntegrity + integrityChange));
+                    integrity.textContent = `${newIntegrity}%`;
+                    
+                    // Random hound proximity
+                    const currentProximity = parseFloat(houndProximity.textContent);
+                    const proximityChange = (Math.random() * 0.4) - 0.2;
+                    const newProximity = Math.max(0.1, Math.min(1.5, currentProximity + proximityChange));
+                    houndProximity.textContent = newProximity.toFixed(1);
+                }
+            }, 3000);
+        });
+    </script>
+</body>
+</html>
